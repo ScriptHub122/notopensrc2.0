@@ -1,0 +1,883 @@
+--!strict
+-- Build A Zoo Script | physco.cc
+-- Runs ONLY for Place ID: 105555311806207
+
+if game.PlaceId == 105555311806207 then
+    local HttpService = game:GetService("HttpService")
+    local Players = game:GetService("Players")
+    local MarketplaceService = game:GetService("MarketplaceService")
+    local Workspace = game:GetService("Workspace")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local UserInputService = game:GetService("UserInputService")
+
+    -- Executor request function fallback
+    local Request = syn and syn.request or http and http.request or (fluxus and fluxus.request or krnl and krnl.request) or (getgenv and getgenv().request or request)
+
+    local WebhookUrl = "" -- ⚠️ Put your webhook URL here if you want logging
+    local PlaceIdNum = tonumber(game.PlaceId) or 0
+    local GameName = "Unknown Game"
+
+    pcall(function()
+        local info = MarketplaceService:GetProductInfo(PlaceIdNum)
+        if info and info.Name then
+            GameName = info.Name
+        end
+    end)
+
+    local LocalPlayer = Players.LocalPlayer
+    local Username = LocalPlayer and LocalPlayer.Name or "Unknown"
+    local DisplayName = LocalPlayer and LocalPlayer.DisplayName or "Unknown"
+    local UserId = LocalPlayer and LocalPlayer.UserId or 0
+    local ProfileLink = "https://www.roblox.com/users/" .. UserId .. "/profile"
+    local GameLink = "https://www.roblox.com/games/" .. PlaceIdNum
+    local JobId = tostring(game.JobId)
+    local PlayerCount = #Players:GetPlayers()
+    local MaxPlayers = Players.MaxPlayers or 0
+    local TimestampUTC = os.date("!%Y-%m-%d %H:%M:%S")
+
+    -- Detect executor
+    local function GetExecutorName(): string
+        if identifyexecutor then
+            local ok, name = pcall(identifyexecutor)
+            if ok and name then return name end
+        end
+        if getexecutorname then
+            local ok, name = pcall(getexecutorname)
+            if ok and name then return name end
+        end
+        return syn and "Synapse X" or
+               (KRNL_LOADED and "KRNL" or
+               (isvm and "ScriptWare" or
+               (pebc_execute and "Delta" or
+               (hookfunction and not syn and not (KRNL_LOADED or isvm) and "Codex" or
+               (fluxus and "Fluxus" or
+               (secure_call and "Arceus X" or "Unknown"))))))
+    end
+
+    local ExecutorName = GetExecutorName()
+    local ExecutorColors = {
+        ["Synapse X"] = 16711680,
+        ["ScriptWare"] = 255,
+        ["KRNL"] = 9849600,
+        ["Delta"] = 65535,
+        ["Codex"] = 16746496,
+    }
+    local EmbedColor = ExecutorColors[ExecutorName] or 65280
+
+    -- Send execution log to webhook
+    if WebhookUrl ~= "" then
+        local LogPayload = HttpService:JSONEncode({
+            username = "Void Hub Logger",
+            embeds = {{
+                title = "Script Execution Log",
+                description = "New execution detected.",
+                color = EmbedColor,
+                fields = {
+                    {
+                        name = "Game",
+                        value = string.format("**Name:** %s\n**Place ID:** %s\n[Game Link](%s)", GameName, PlaceIdNum, GameLink),
+                        inline = false,
+                    },
+                    {
+                        name = "Player",
+                        value = string.format("**Username:** %s\n**Display Name:** %s\n[Profile](%s)", Username, DisplayName, ProfileLink),
+                        inline = false,
+                    },
+                    {
+                        name = "Server Info",
+                        value = string.format("**Executor:** %s\n**Players:** %s/%s\n**Job ID:** `%s`", ExecutorName, PlayerCount, MaxPlayers, JobId),
+                        inline = false,
+                    },
+                    {
+                        name = "Time",
+                        value = string.format("**UTC:** %s\n**Timestamp:** %s", TimestampUTC, os.time()),
+                        inline = false,
+                    },
+                },
+                thumbnail = {
+                    url = "https://www.roblox.com/headshot-thumbnail/image?userId=" .. tostring(UserId) .. "&width=420&height=420&format=png",
+                },
+                footer = { text = "Void Hub • Logging System" },
+                timestamp = os.date("!%Y-%m-%dT%H:%M:%S.000Z"),
+            }},
+        })
+
+        local ok, result = pcall(function()
+            return Request({
+                Url = WebhookUrl,
+                Method = "POST",
+                Headers = { ["Content-Type"] = "application/json" },
+                Body = LogPayload,
+            })
+        end)
+
+        if ok and result and result.StatusCode == 204 then
+            print("✅ Webhook sent successfully!")
+        else
+            warn("❌ Webhook failed:", ok and result and result.StatusCode or "Error", ok and result and result.Body or "")
+        end
+    end
+
+    -- Load WindUI Library
+    local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+
+    -- Register Custom Theme
+    WindUI:AddTheme({
+        Name = "Stylish",
+        Accent = Color3.fromHex("#3b82f6"),
+        Dialog = Color3.fromHex("#1a1a1a"),
+        Outline = Color3.fromHex("#3b82f6"),
+        Text = Color3.fromHex("#f8fafc"),
+        Placeholder = Color3.fromHex("#94a3b8"),
+        Button = Color3.fromHex("#334155"),
+        Icon = Color3.fromHex("#60a5fa"),
+        WindowBackground = Color3.fromHex("#0f172a"),
+        TopbarButtonIcon = Color3.fromHex("#60a5fa"),
+        TopbarTitle = Color3.fromHex("#f8fafc"),
+        TopbarAuthor = Color3.fromHex("#94a3b8"),
+        TopbarIcon = Color3.fromHex("#3b82f6"),
+        TabBackground = Color3.fromHex("#1e293b"),
+        TabTitle = Color3.fromHex("#f8fafc"),
+        TabIcon = Color3.fromHex("#60a5fa"),
+        ElementBackground = Color3.fromHex("#1e293b"),
+        ElementTitle = Color3.fromHex("#f8fafc"),
+        ElementDesc = Color3.fromHex("#cbd5e1"),
+        ElementIcon = Color3.fromHex("#60a5fa"),
+    })
+
+    -- Create Main Window
+    local Window = WindUI:CreateWindow({
+        Title = "physco.cc Build A Zoo",
+        Icon = "door-open",
+        Author = "by physco.cc",
+        Folder = "physco.cc",
+        Size = UDim2.fromOffset(580, 460),
+        Transparent = true,
+        Theme = "Stylish",
+        Resizable = true,
+        SideBarWidth = 200,
+        BackgroundImageTransparency = 0.42,
+        HideSearchBar = false,
+        ScrollBarEnabled = true,
+        User = {
+            Enabled = true,
+            Anonymous = false,
+            Callback = function() print("User button clicked") end,
+        },
+    })
+
+    Window:Tag({ Title = "v1.0", Color = Color3.fromHex("#a5ff52") })
+    WindUI:Notify({ Title = "Successfully Loaded!", Content = "Loaded Script Successfully — Enjoy!", Duration = 3, Icon = "check" })
+    Window:Divider()
+
+    -- Tabs & Sections
+    local IntroTab = Window:Tab({ Title = "Introduction", Icon = "file", Locked = false })
+    Window:Divider()
+
+    local MainSection = Window:Section({ Title = "Main", Icon = "badge-alert", Opened = true })
+    local EggSection = Window:Section({ Title = "Eggs", Icon = "egg", Opened = true })
+    local FishSection = Window:Section({ Title = "Fish", Icon = "fish", Opened = true })
+    Window:Divider()
+    local MiscSection = Window:Section({ Title = "Misc", Icon = "shield-user", Opened = true })
+
+    local FarmTab = MainSection:Tab({ Title = "Farm", Icon = "crown", Locked = false })
+    local EggTab = EggSection:Tab({ Title = "Egg", Icon = "egg-fried", Locked = false })
+    local FishTab = FishSection:Tab({ Title = "Fish", Icon = "fish-symbol", Locked = false })
+    local MiscTab = MiscSection:Tab({ Title = "Misc", Icon = "user", Locked = false })
+
+    local UI = {
+        Farm = FarmTab:Section({ Title = "Auto Farm", Icon = "biceps-flexed", Opened = true }),
+        Eggs = EggTab:Section({ Title = "Eggs", Icon = "egg", Opened = true }),
+        Fish = FishTab:Section({ Title = "Fish", Icon = "shrimp", Opened = true }),
+        Misc = MiscTab:Section({ Title = "Misc", Icon = "user-star", Opened = true }),
+    }
+
+    Window:SelectTab(1)
+
+    -- Wait for game folders
+    local Art = Workspace:WaitForChild("Art")
+    local Pets = Workspace:WaitForChild("Pets")
+    local PlayerBuiltBlocks = Workspace:WaitForChild("PlayerBuiltBlocks")
+    local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+    local Lottery = PlayerGui:WaitForChild("ScreenSeasonPass"):WaitForChild("Root"):WaitForChild("Lottery")
+
+    -- Global State
+    getgenv().AutoCollect = false
+    getgenv().AutoCollectDelay = 1
+    getgenv().AutoLottery = false
+    getgenv().AutoConveyorTier = false
+    getgenv().AutoBuyEggEnabled = false
+    getgenv().AutoBuyBait = false
+    getgenv().AutoPlaceEgg = false
+    getgenv().SelectedEggTypes = {}
+    getgenv().SelectedFishBait = "Cheese Bait"
+    getgenv().AutoBuyFishBait = false
+    getgenv().FlySpeed = 50
+
+    -- Helper Functions
+    local function GetUserPlot(userId: number): Model?
+        for _, child in ipairs(Art:GetChildren()) do
+            if child:GetAttribute("OccupyingPlayerId") == userId then
+                return child :: Model
+            end
+        end
+        return nil
+    end
+
+    local function GetUserPets(userId: number): {Model}
+        local result = {}
+        for _, pet in ipairs(Pets:GetChildren()) do
+            if pet:GetAttribute("UserId") == userId then
+                table.insert(result, pet :: Model)
+            end
+        end
+        return result
+    end
+
+    local function GetUserPetPositions(userId: number): {Vector3}
+        local positions = {}
+        for _, part in ipairs(Pets:GetChildren()) do
+            if part:IsA("BasePart") and part:GetAttribute("UserId") == userId then
+                table.insert(positions, part.Position)
+            end
+        end
+        return positions
+    end
+
+    local function GetUserPlacedEggPositions(userId: number): {Vector3}
+        local positions = {}
+        for _, model in ipairs(PlayerBuiltBlocks:GetChildren()) do
+            if model:IsA("Model") and model:GetAttribute("UserId") == userId then
+                local root = model:FindFirstChild("RootPart") :: BasePart?
+                if root then table.insert(positions, root.Position) end
+            end
+        end
+        return positions
+    end
+
+    local function GetUnplacedEggs(player: Player): {{Name: string, Type: string}}
+        local pg = player:FindFirstChild("PlayerGui")
+        if not pg then return {} end
+        local data = pg:FindFirstChild("Data")
+        if not data then return {} end
+        local eggFolder = data:FindFirstChild("Egg")
+        if not eggFolder then return {} end
+        local eggs = {}
+        for _, cfg in ipairs(eggFolder:GetChildren()) do
+            if cfg:IsA("Configuration") then
+                local typ = cfg:GetAttribute("T")
+                if typ and #cfg:GetDescendants() == 0 then
+                    table.insert(eggs, { Name = cfg.Name, Type = typ })
+                end
+            end
+        end
+        return eggs
+    end
+
+    local function GetPlacedEggModels(userId: number): {Model}
+        local result = {}
+        for _, m in ipairs(PlayerBuiltBlocks:GetChildren()) do
+            if m:IsA("Model") and m:GetAttribute("UserId") == userId then
+                table.insert(result, m :: Model)
+            end
+        end
+        return result
+    end
+
+    local function GetReadyEggs(userId: number): {Model}
+        local ready = {}
+        for _, m in ipairs(GetPlacedEggModels(userId)) do
+            if m:FindFirstChild("ExclamationMark") then
+                table.insert(ready, m)
+            end
+        end
+        return ready
+    end
+
+    local function GetVisibleEggNames(player: Player): {string}
+        local pg = player:FindFirstChild("PlayerGui")
+        if not pg then return {} end
+        local lst = pg:FindFirstChild("Overlay") and pg.Overlay:FindFirstChild("ActionFrame") and pg.Overlay.ActionFrame:FindFirstChild("LST")
+        if lst then lst = lst:FindFirstChild("BLOCKS") end
+        if not lst then return {} end
+        local names = {}
+        for _, frame in ipairs(lst:GetChildren()) do
+            if frame:IsA("Frame") and frame.Visible then
+                local label = frame:FindFirstChild("NameTXT") :: TextLabel?
+                if label then table.insert(names, label.Text) end
+            end
+        end
+        return names
+    end
+
+    local function PointInBounds(point: Vector3, part: BasePart): boolean
+        local pos = part.Position
+        local size = part.Size
+        local hx, hz = size.X/2, size.Z/2
+        local dx = math.abs(point.X - pos.X)
+        local dz = math.abs(point.Z - pos.Z)
+        return dx <= hx + 0.1 and dz <= hz + 0.1
+    end
+
+    local function GetUnlockedFarmSplits(userId: number): {BasePart}
+        local plot = GetUserPlot(userId)
+        if not plot then return {} end
+        local splits = {}
+        for _, part in ipairs(plot:GetChildren()) do
+            if part:IsA("BasePart") and string.match(string.lower(part.Name), "^farm[_ ]?split") then
+                table.insert(splits, part :: BasePart)
+            end
+        end
+        if #splits == 0 then return {} end
+
+        -- Find locked areas
+        local Locks = plot:FindFirstChild("ENV") and plot.ENV:FindFirstChild("Locks")
+        local lockedNames = {}
+        if Locks then
+            local function FindFarmPart(obj: Instance): BasePart?
+                if obj:IsA("BasePart") and string.find(string.lower(obj.Name), "farm", 1, true) then
+                    return obj :: BasePart
+                end
+                for _, c in ipairs(obj:GetChildren()) do
+                    local r = FindFarmPart(c)
+                    if r then return r end
+                end
+                return nil
+            end
+            for _, lock in ipairs(Locks:GetChildren()) do
+                local fp = FindFarmPart(lock)
+                if fp then
+                    for _, split in ipairs(splits) do
+                        if PointInBounds(fp.Position, split) then
+                            lockedNames[split.Name] = true
+                        end
+                    end
+                end
+            end
+        end
+
+        local unlocked = {}
+        for _, s in ipairs(splits) do
+            if not lockedNames[s.Name] then table.insert(unlocked, s) end
+        end
+        return unlocked
+    end
+
+    local function GetLotterySeason(): number
+        local text = Lottery:WaitForChild("Season"):WaitForChild("TextLabel").Text
+        return tonumber(text:gsub("%D", "")) or 0
+    end
+
+    local function GetAvailableConveyorTiers(): {number}
+        local lst = PlayerGui:WaitForChild("ScreenConveyor"):WaitForChild("Right"):WaitForChild("Left"):WaitForChild("LST"):WaitForChild("ScrollingFrame")
+        local tiers = {}
+        for _, item in ipairs(lst:GetChildren()) do
+            local norm = item:FindFirstChild("Normal")
+            if norm then
+                local notify = norm:FindFirstChild("Notify")
+                if notify and notify.Visible then
+                    local n = tonumber(item.Name)
+                    if n then table.insert(tiers, n) end
+                end
+            end
+        end
+        table.sort(tiers)
+        return tiers
+    end
+
+    local ConveyorPrices = {
+        ["2"] = 5000, ["3"] = 216000, ["4"] = 1125000,
+        ["5"] = 5625000, ["6"] = 46800000, ["7"] = 800000000,
+        ["8"] = 42000000000,
+    }
+    local function GetConveyorPrice(tier: number): number
+        return ConveyorPrices[tostring(tier)] or math.huge
+    end
+
+    local function GetPlayerMoney(player: Player): number?
+        local ls = player:FindFirstChild("leaderstats")
+        if not ls then return nil end
+        local money = ls:FindFirstChild("Money $")
+        return money and money.Value or nil
+    end
+
+    local function GetHandObjState(player: Player): boolean
+        local char = Workspace:FindFirstChild(player.Name)
+        if not char then return false end
+        local hand = char:FindFirstChild("HandObj")
+        return hand and hand:GetAttribute("IdleAnim") == "Egg_Idle" or false
+    end
+
+    local EggTypes = {
+        "BasicEgg", "RareEgg", "SuperRareEgg", "EpicEgg", "LegendEgg",
+        "HyperEgg", "BowserEgg", "VoidEgg", "CornEgg", "BoneDragonEgg",
+        "DemonEgg", "PrismaticEgg", "UltraEgg",
+    }
+
+    local DeployRE = ReplicatedStorage:WaitForChild("Remote"):WaitForChild("DeployRE")
+    local CharacterRE = ReplicatedStorage:WaitForChild("Remote"):WaitForChild("CharacterRE")
+    local FishingRE = ReplicatedStorage:WaitForChild("Remote"):WaitForChild("FishingRE")
+    local ConveyorRE = ReplicatedStorage:WaitForChild("Remote"):WaitForChild("ConveyorRE")
+
+    local function DeployEgg(eggName: string)
+        print("[Egg] Deploying:", eggName)
+        DeployRE:FireServer({ event = "deploy", uid = eggName })
+    end
+
+    local function PlaceEgg(pos: Vector3, eggId: string)
+        print("[Egg] Placing at:", pos, eggId)
+        CharacterRE:FireServer("Place", { DST = pos + Vector3.new(0, 8, 0), ID = eggId })
+    end
+
+    local function FocusEgg(eggName: string?)
+        CharacterRE:FireServer("Focus", eggName)
+    end
+
+    local BaitPrices = { ["Cheese Bait"] = 420, ["Fly Bait"] = 12000000, ["Fish Bait"] = 800000000 }
+    local BaitNames  = { ["Cheese Bait"] = "FishingBait1", ["Fly Bait"] = "FishingBait2", ["Fish Bait"] = "FishingBait3" }
+    local BuyBaitLoop: thread? = nil
+
+    local function StartBuyBaitLoop()
+        if BuyBaitLoop then task.cancel(BuyBaitLoop) end
+        BuyBaitLoop = task.spawn(function()
+            while getgenv().AutoBuyFishBait do
+                local bait = getgenv().SelectedFishBait
+                local price = BaitPrices[bait]
+                local item = BaitNames[bait]
+                local money = GetPlayerMoney(LocalPlayer)
+                if price and item and money then
+                    if money >= price then
+                        FishingRE:FireServer("buy", item)
+                        print("[Fish] Bought", bait, "for", price, "| Cash:", money)
+                    end
+                end
+                task.wait(0.5)
+            end
+        end)
+    end
+
+    -- UI Elements — Farm Tab
+    UI.Farm:Dropdown({
+        Title = "Select Egg Types",
+        Desc = "Choose which eggs to auto-place",
+        Values = EggTypes,
+        Value = {},
+        Multi = true,
+        AllowNone = true,
+        Callback = function(selection)
+            getgenv().SelectedEggTypes = selection
+            print("[Farm] Selected eggs:", HttpService:JSONEncode(selection))
+        end,
+    })
+
+    UI.Farm:Toggle({
+        Title = "Auto Place Eggs",
+        Desc = "Automatically deploys and places eggs on free farmland",
+        Icon = "check",
+        Type = "Checkbox",
+        Value = false,
+        Callback = function(enabled)
+            getgenv().AutoPlaceEgg = enabled
+            if not enabled then return end
+            task.spawn(function()
+                while getgenv().AutoPlaceEgg do
+                    local uid = LocalPlayer.UserId
+                    local freeSplits = GetUnlockedFarmSplits(uid)
+                    local placedEggs = GetUserPlacedEggPositions(uid)
+                    local placedPets = GetUserPetPositions(uid)
+                    local unplacedEggs = GetUnplacedEggs(LocalPlayer)
+                    local visibleNames = GetVisibleEggNames(LocalPlayer)
+                    local selected = getgenv().SelectedEggTypes
+
+                    -- Filter to first matching egg
+                    local targetEgg = nil
+                    for _, e in ipairs(unplacedEggs) do
+                        if string.lower(e.Type) == string.lower(selected[1] or "") then
+                            targetEgg = e; break
+                        end
+                    end
+
+                    if not targetEgg then
+                        print("[AutoPlace] No matching unplaced egg")
+                        task.wait(5); continue
+                    end
+
+                    -- Find empty spot
+                    local spot = nil
+                    for _, s in ipairs(freeSplits) do
+                        local occupied = false
+                        for _, p in ipairs(placedEggs) do if PointInBounds(p, s) then occupied = true end end
+                        for _, p in ipairs(placedPets) do if PointInBounds(p, s) then occupied = true end end
+                        if not occupied then spot = s; break end
+                    end
+
+                    if not spot then
+                        print("[AutoPlace] No free spots")
+                        task.wait(5); continue
+                    end
+
+                    -- Go place it
+                    LocalPlayer.Character:MoveTo(spot.Position + Vector3.new(0, 5, 0))
+                    task.wait(2)
+
+                    -- Deploy or focus
+                    local alreadyVisible = false
+                    for _, n in ipairs(visibleNames) do
+                        if string.find(string.lower(n), string.lower(targetEgg.Name)) then
+                            alreadyVisible = true; break
+                        end
+                    end
+
+                    if alreadyVisible then
+                        FocusEgg(targetEgg.Name)
+                        task.wait(1)
+                    else
+                        DeployEgg(targetEgg.Name)
+                        task.wait(2)
+                        FocusEgg(targetEgg.Name)
+                        task.wait(1)
+                    end
+
+                    -- Wait for equip
+                    for i = 1, 25 do
+                        if GetHandObjState(LocalPlayer) then break end
+                        task.wait(0.2)
+                    end
+
+                    if GetHandObjState(LocalPlayer) then
+                        PlaceEgg(spot.Position, targetEgg.Name)
+                        task.wait(2)
+                        FocusEgg("Hammer")
+                        task.wait(1)
+                        FocusEgg(nil)
+                        task.wait(1)
+                        LocalPlayer.Character:MoveTo(spot.Position + Vector3.new(math.random(-10,10),5,math.random(-10,10)))
+                        print("[AutoPlace] Egg placed successfully!")
+                    else
+                        warn("[AutoPlace] Failed to equip egg tool")
+                        task.wait(3)
+                    end
+                    task.wait(3)
+                end
+            end)
+        end,
+    })
+
+    UI.Farm:Toggle({
+        Title = "Auto Open Eggs",
+        Desc = "Auto Opens Eggs!",
+        Icon = "check",
+        Type = "Checkbox",
+        Default = false,
+        Callback = function(enabled)
+            getgenv().AutoCollectEggs = enabled
+            task.spawn(function()
+                while getgenv().AutoCollectEggs do
+                    for _, egg in ipairs(GetReadyEggs(UserId)) do
+                        local root = egg:FindFirstChild("RootPart") :: BasePart?
+                        local prompt = root and root:FindFirstChildOfClass("ProximityPrompt")
+                        if prompt then
+                            prompt.MaxActivationDistance = 1000
+                            if fireproximityprompt then
+                                pcall(fireproximityprompt, prompt)
+                            else
+                                pcall(function() prompt:InputHoldBegin() task.wait(0.15) prompt:InputHoldEnd() end)
+                            end
+                            print("[AutoOpen] Opened egg:", egg.Name)
+                        end
+                    end
+                    task.wait(getgenv().AutoCollectDelay or 1)
+                end
+            end)
+        end,
+    })
+
+    UI.Farm:Toggle({
+        Title = "Auto Buy Next Conveyor",
+        Desc = "Auto Buys Next Conveyor Tier!",
+        Icon = "check",
+        Type = "Checkbox",
+        Default = false,
+        Callback = function(enabled)
+            getgenv().AutoConveyorTier = enabled
+            task.spawn(function()
+                while getgenv().AutoConveyorTier do
+                    local tiers = GetAvailableConveyorTiers()
+                    if #tiers > 0 then
+                        local tier = tiers[1]
+                        local price = GetConveyorPrice(tier)
+                        local money = GetPlayerMoney(LocalPlayer)
+                        if money and price <= money then
+                            ConveyorRE:FireServer("Upgrade", tier)
+                            print("[Conveyor] Bought tier", tier, "for", price)
+                        else
+                            print("[Conveyor] Need", price, "have", money)
+                        end
+                    end
+                    task.wait(1)
+                end
+            end)
+        end,
+    })
+
+    UI.Farm:Toggle({
+        Title = "Auto Collect Money",
+        Desc = "Auto Collects Money From Pets!",
+        Icon = "check",
+        Type = "Checkbox",
+        Default = false,
+        Callback = function(enabled)
+            getgenv().AutoCollect = enabled
+            task.spawn(function()
+                while getgenv().AutoCollect do
+                    for _, pet in ipairs(GetUserPets(UserId)) do
+                        local gui = pet:FindFirstChild("GUI") and pet.GUI:FindFirstChild("IdleGUI")
+                        local txt = gui and gui:FindFirstChild("CashF") and gui.CashF:FindFirstChild("TXT") :: TextLabel?
+                        if txt then
+                            local amount = tonumber(txt.Text:gsub("%D", ""))
+                            if amount and amount > 0 then
+                                pet:FindFirstChild("RE"):FireServer("Claim")
+                                print("[Collect] Claimed", amount, "from", pet.Name)
+                            end
+                        end
+                    end
+                    task.wait(2.5)
+                end
+            end)
+        end,
+    })
+
+    UI.Farm:Toggle({
+        Title = "Auto Spin Lottery",
+        Desc = "Auto Spins Lottery!",
+        Icon = "check",
+        Type = "Checkbox",
+        Default = false,
+        Callback = function(enabled)
+            getgenv().AutoLottery = enabled
+            task.spawn(function()
+                while getgenv().AutoLottery do
+                    if GetLotterySeason() >= 0 then
+                        ReplicatedStorage.Remote.LotteryRE:FireServer({ event = "lottery", count = 1 })
+                    end
+                    task.wait(1)
+                end
+            end)
+        end,
+    })
+
+    -- UI Elements — Eggs Tab
+    local SelectedEggs = {}
+    UI.Eggs:Dropdown({
+        Title = "Select Eggs",
+        Values = EggTypes,
+        Multi = true,
+        Callback = function(sel)
+            for _, v in pairs(SelectedEggs) do SelectedEggs[v] = false end
+            for _, v in ipairs(sel) do SelectedEggs[v] = true end
+        end,
+    })
+
+    UI.Eggs:Toggle({
+        Title = "Auto Buy Eggs",
+        Desc = "Auto Buy Eggs From Conveyor!",
+        Icon = "check",
+        Type = "Checkbox",
+        Default = false,
+        Callback = function(enabled)
+            getgenv().AutoBuyEggEnabled = enabled
+            task.spawn(function()
+                while getgenv().AutoBuyEggEnabled do
+                    task.wait(0.15 + math.random()/3)
+                    local anySelected = false
+                    for _, v in pairs(SelectedEggs) do if v then anySelected = true; break end end
+                    if not anySelected then task.wait(1); continue end
+
+                    local charRE = ReplicatedStorage:FindFirstChild("Remote") and ReplicatedStorage.Remote:FindFirstChild("CharacterRE")
+                    if not charRE then task.wait(1); continue end
+
+                    for _, island in ipairs(Art:GetChildren()) do
+                        if string.match(island.Name, "^Island_%d+$") then
+                            local env = island:FindFirstChild("ENV")
+                            local conv = env and env:FindFirstChild("Conveyor")
+                            if conv then
+                                for _, belt in ipairs(conv:GetChildren()) do
+                                    if string.match(belt.Name, "^Conveyor%d+$") then
+                                        local beltPart = belt:FindFirstChild("Belt")
+                                        if beltPart then
+                                            local scanned = 0
+                                            for _, eggPart in ipairs(beltPart:GetChildren()) do
+                                                if scanned >= 50 then break end
+                                                local etype = eggPart:GetAttribute("Type") or eggPart:GetAttribute("EggType")
+                                                if not etype then
+                                                    for _, v in ipairs(eggPart:GetChildren()) do
+                                                        if v:IsA("StringValue") and (v.Name == "Type" or v.Name == "EggType") then
+                                                            etype = v.Value; break
+                                                        end
+                                                    end
+                                                end
+                                                if etype and SelectedEggs[etype] then
+                                                    local uid = eggPart:FindFirstChild("RootPart") and eggPart.RootPart:GetAttribute("UID") or eggPart:GetAttribute("UID") or eggPart.Name
+                                                    pcall(function() charRE:FireServer("BuyEgg", uid) end)
+                                                end
+                                                scanned += 1
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                    task.wait(1)
+                end
+            end)
+        end,
+    })
+
+    -- UI Elements — Fish Tab
+    UI.Fish:Dropdown({
+        Title = "Select Fish Bait",
+        Desc = "Select bait to auto-buy",
+        Values = { "Cheese Bait", "Fly Bait", "Fish Bait" },
+        Value = "Cheese Bait",
+        Multi = false,
+        Callback = function(sel)
+            getgenv().SelectedFishBait = sel
+            if getgenv().AutoBuyFishBait then StartBuyBaitLoop() end
+        end,
+    })
+
+    UI.Fish:Toggle({
+        Title = "Auto Buy Fish Bait",
+        Desc = "Auto buy selected bait when affordable",
+        Icon = "check",
+        Type = "Checkbox",
+        Value = false,
+        Callback = function(enabled)
+            getgenv().AutoBuyFishBait = enabled
+            if enabled then StartBuyBaitLoop()
+            elseif BuyBaitLoop then task.cancel(BuyBaitLoop); BuyBaitLoop = nil end
+        end,
+    })
+
+    -- UI Elements — Misc Tab
+    UI.Misc:Slider({
+        Title = "WalkSpeed",
+        Desc = "Adjust walking speed",
+        Step = 1,
+        Value = { Min = 16, Max = 200, Default = 16 },
+        Callback = function(val)
+            local char = LocalPlayer.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum then hum.WalkSpeed = val end
+        end,
+    })
+
+    UI.Misc:Slider({
+        Title = "Jump Power",
+        Desc = "Adjust jump power",
+        Step = 1,
+        Value = { Min = 50, Max = 500, Default = 50 },
+        Callback = function(val)
+            local char = LocalPlayer.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum then hum.JumpPower = val end
+        end,
+    })
+
+    UI.Misc:Toggle({
+        Title = "NoClip",
+        Desc = "Pass through walls",
+        Icon = "ghost",
+        Type = "Checkbox",
+        Value = false,
+        Callback = function(enabled)
+            getgenv().NoClipEnabled = enabled
+            task.spawn(function()
+                while getgenv().NoClipEnabled do
+                    local char = LocalPlayer.Character
+                    if char then
+                        for _, part in ipairs(char:GetDescendants()) do
+                            if part:IsA("BasePart") then part.CanCollide = not enabled end
+                        end
+                    end
+                    task.wait(0.1)
+                end
+            end)
+        end,
+    })
+
+    UI.Misc:Slider({
+        Title = "Fly Speed",
+        Desc = "Adjust fly movement speed",
+        Step = 1,
+        Value = { Min = 10, Max = 300, Default = 50 },
+        Callback = function(val) getgenv().FlySpeed = val end,
+    })
+
+    UI.Misc:Toggle({
+        Title = "Fly",
+        Desc = "WASD + Space/LCtrl to fly",
+        Icon = "feather",
+        Type = "Checkbox",
+        Value = false,
+        Callback = function(enabled)
+            getgenv().FlyEnabled = enabled
+            local char = LocalPlayer.Character
+            local rootPart = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+            if not rootPart then return end
+
+            if enabled then
+                local bg = Instance.new("BodyGyro")
+                bg.P = 90000; bg.MaxTorque = Vector3.new(90000, 90000, 90000)
+                bg.Parent = rootPart
+                local bv = Instance.new("BodyVelocity")
+                bv.Velocity = Vector3.zero; bv.MaxForce = Vector3.new(90000, 90000, 90000)
+                bv.Parent = rootPart
+
+                task.spawn(function()
+                    while getgenv().FlyEnabled and rootPart do
+                        local moveDir = Vector3.zero
+                        local camCF = Workspace.CurrentCamera.CFrame
+                        if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir += camCF.LookVector end
+                        if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir -= camCF.LookVector end
+                        if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir -= camCF.RightVector end
+                        if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir += camCF.RightVector end
+                        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveDir += Vector3.new(0,1,0) end
+                        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then moveDir -= Vector3.new(0,1,0) end
+                        if moveDir.Magnitude > 0 then moveDir = moveDir.Unit end
+
+                        bg.CFrame = camCF
+                        bv.Velocity = moveDir * getgenv().FlySpeed
+                        task.wait(0.016)
+                    end
+                    pcall(function() bg:Destroy() end)
+                    pcall(function() bv:Destroy() end)
+                end)
+            else
+                pcall(function() rootPart:FindFirstChildOfClass("BodyGyro"):Destroy() end)
+                pcall(function() rootPart:FindFirstChildOfClass("BodyVelocity"):Destroy() end)
+            end
+        end,
+    })
+
+    
+    local DiscordInviteCode = "dB5jEFWZ83"
+    pcall(function()
+        local resp = WindUI.Creator.Request({
+            Url = "https://discord.com/api/v10/invites/" .. DiscordInviteCode .. "?with_counts=true",
+            Method = "GET",
+            Headers = { ["User-Agent"] = "WindUI/Script" },
+        })
+        local data = HttpService:JSONDecode(resp.Body)
+        if data and data.guild then
+            IntroTab:Section({ Title = "Join our Discord!", TextSize = 20 })
+            IntroTab:Paragraph({
+                Title = data.guild.name,
+                Desc = data.guild.description or "",
+                Image = "https://cdn.discordapp.com/icons/"..data.guild.id.."/"..data.guild.icon..".png?size=1024",
+                Buttons = {{ Title = "Copy Link", Icon = "link", Callback = function() setclipboard("https://discord.gg/"..DiscordInviteCode) end }},
+            })
+        end
+    end)
+end
